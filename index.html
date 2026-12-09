@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบแบบทดสอบและแบบสอบถามออนไลน์</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px 12px 60px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      padding: 28px;
+      margin-bottom: 20px;
+      border-top: 6px solid var(--primary);
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; color: #111827; }
+    p.desc { margin: 0; color: var(--muted); font-size: 15px; }
+    .badge-info {
+      display: inline-block;
+      background: #e8f0fe;
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+      margin-right: 6px;
+    }
+    .form-group { margin-bottom: 16px; }
+    label.field-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      width: 100%;
+      transition: background 0.2s;
+    }
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    /* แถบจับเวลาด้านบน */
+    .sticky-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+      background: #111827;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .timer-warning { background: var(--danger) !important; }
+
+    /* กล่องคำถาม */
+    .q-card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      padding: 22px 24px;
+      margin-bottom: 16px;
+    }
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .q-title { font-weight: 600; font-size: 17px; }
+    .q-points {
+      white-space: nowrap;
+      font-size: 13px;
+      background: #f3f4f6;
+      padding: 3px 10px;
+      border-radius: 12px;
+      color: var(--muted);
+    }
+    .option-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .option-item:hover { background: #f8fafc; border-color: #93c5fd; }
+    .option-item input { transform: scale(1.15); cursor: pointer; }
+
+    /* หน้าแสดงผลลัพธ์ */
+    .score-box {
+      text-align: center;
+      padding: 20px;
+      background: #f8fafc;
+      border-radius: 10px;
+      margin: 16px 0;
+    }
+    .score-big { font-size: 40px; font-weight: 700; color: var(--primary); }
+    .status-pill {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-weight: 700;
+      margin-top: 8px;
+      color: #fff;
+    }
+    .pass { background: var(--success); }
+    .fail { background: var(--danger); }
+    .review-item {
+      border-left: 4px solid #d1d5db;
+      padding: 12px 16px;
+      background: #f9fafb;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 12px;
+    }
+    .review-item.correct { border-left-color: var(--success); background: #f0fdf4; }
+    .review-item.wrong { border-left-color: var(--danger); background: #fef2f2; }
+    .hidden { display: none !important; }
+    .loader { text-align: center; padding: 40px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- สถานะกำลังโหลด -->
+  <div id="loadingBox" class="card loader">
+    กำลังโหลดข้อมูลแบบทดสอบ...
+  </div>
+
+  <!-- ส่วนหัวเรื่อง -->
+  <div id="headerCard" class="card hidden">
+    <h1 id="surveyTitle">-</h1>
+    <p id="surveyDesc" class="desc">-</p>
+    <div id="metaBadges"></div>
+  </div>
+
+  <!-- ขั้นตอนที่ 1: กรอกข้อมูลผู้ทำ -->
+  <div id="stepUserInfo" class="card hidden">
+    <h3 style="margin-top:0;">ข้อมูลผู้ทำแบบทดสอบ / แบบสอบถาม</h3>
+    <form id="userInfoForm">
+      <div class="form-group">
+        <label class="field-label">รหัสพนักงาน *</label>
+        <input type="text" id="empId" required placeholder="เช่น 6500123" />
+      </div>
+      <div class="form-group">
+        <label class="field-label">ชื่อ - นามสกุล *</label>
+        <input type="text" id="fullName" required placeholder="ระบุชื่อและนามสกุล" />
+      </div>
+      <div class="form-group">
+        <label class="field-label">แผนก / หน่วยงาน *</label>
+        <input type="text" id="department" required placeholder="เช่น ฝ่ายปฏิบัติการ / สาขา..." />
+      </div>
+      <button type="submit" class="btn">เริ่มทำรายการ</button>
+    </form>
+  </div>
+
+  <!-- ขั้นตอนที่ 2: หน้าทำข้อสอบ/แบบสอบถาม -->
+  <div id="stepQuestions" class="hidden">
+    <div id="timerBar" class="sticky-bar hidden">
+      <span>ผู้ทำ: <strong id="displayUserName"></strong></span>
+      <span>เวลาที่เหลือ: <strong id="timerText">00:00</strong></span>
+    </div>
+    <form id="quizForm">
+      <div id="questionsContainer"></div>
+      <button type="submit" id="submitBtn" class="btn">ส่งคำตอบ</button>
+    </form>
+  </div>
+
+  <!-- ขั้นตอนที่ 3: หน้าสรุปผลและเฉลย -->
+  <div id="stepResult" class="card hidden">
+    <h2 style="margin-top:0; text-align:center;">บันทึกข้อมูลเรียบร้อยแล้ว</h2>
+    <div id="scoreSummary" class="score-box hidden">
+      <div>คะแนนของคุณ</div>
+      <div class="score-big" id="scoreDisplay">0 / 0</div>
+      <div id="percentDisplay" style="color:#4b5563;"></div>
+      <div id="statusBadge" class="status-pill"></div>
+    </div>
+    <div id="reviewContainer"></div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // นำ Web App URL ที่ได้จากการ Deploy Google Apps Script มาวางแทนที่ข้อความด้านล่าง
+  // =========================================================================
+  const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw1tXRprZjXTYU6KkY4Oh-pgc8j-dYFJtBJy6KPfIhKz5J430_lty69WSJ3a-ZV3XeQGA/exec";
+
+  let appConfig = {};
+  let questionList = [];
+  let userInfo = {};
+  let startTimeMs = 0;
+  let timerInterval = null;
+  let isSubmitting = false;
+
+  // ฟังก์ชันสุ่มลำดับอาร์เรย์ (Fisher-Yates Shuffle)
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  // โหลดชุดคำถามเมื่อเปิดหน้าเว็บ
+  async function initApp() {
+    if (GAS_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE") {
+      // โหมดตัวอย่างกรณีเปิดไฟล์ทดสอบก่อนเชื่อมต่อ Google Apps Script
+      appConfig = {
+        TITLE: "ตัวอย่างแบบทดสอบ (โหมดทดสอบหน้าเว็บ)",
+        DESCRIPTION: "กรุณานำ URL ของ Google Apps Script มาใส่ในตัวแปร GAS_WEB_APP_URL เพื่อเชื่อมต่อ Excel จริง",
+        TIME_LIMIT_MINUTES: 5,
+        SHUFFLE_QUESTIONS: true,
+        SHUFFLE_OPTIONS: true
+      };
+      questionList = [
+        {
+          id: "q1", type: "single", points: 2,
+          question: "ตัวอย่างคำถามแบบสุ่มตัวเลือก (4 ตัวเลือก)",
+          options: [
+            { id: "a", text: "ตัวเลือก ก" },
+            { id: "b", text: "ตัวเลือก ข" },
+            { id: "c", text: "ตัวเลือก ค" },
+            { id: "d", text: "ตัวเลือก ง" }
+          ]
+        },
+        {
+          id: "q2", type: "text", points: 0,
+          question: "ตัวอย่างคำถามปลายเปิด",
+          options: []
+        }
+      ];
+      setupUI();
+      return;
+    }
+
+    try {
+      const res = await fetch(GAS_WEB_APP_URL);
+      const data = await res.json();
+      if (data.status === "success") {
+        appConfig = data.config;
+        questionList = data.questions;
+        setupUI();
+      } else {
+        throw new Error("โหลดข้อมูลไม่สำเร็จ");
+      }
+    } catch (err) {
+      document.getElementById("loadingBox").innerHTML =
+        `<span style="color:#dc2626;">ไม่สามารถเชื่อมต่อระบบได้: ${err.message}</span>`;
+    }
+  }
+
+  function setupUI() {
+    document.getElementById("loadingBox").classList.add("hidden");
+    document.getElementById("headerCard").classList.remove("hidden");
+    document.getElementById("stepUserInfo").classList.remove("hidden");
+
+    document.getElementById("surveyTitle").textContent = appConfig.TITLE;
+    document.getElementById("surveyDesc").textContent = appConfig.DESCRIPTION;
+
+    const badges = document.getElementById("metaBadges");
+    badges.innerHTML = `<span class="badge-info">จำนวน ${questionList.length} ข้อ</span>`;
+    if (appConfig.TIME_LIMIT_MINUTES > 0) {
+      badges.innerHTML += `<span class="badge-info">จับเวลา ${appConfig.TIME_LIMIT_MINUTES} นาที</span>`;
+    }
+  }
+
+  // กดเริ่มทำรายการ
+  document.getElementById("userInfoForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    userInfo = {
+      empId: document.getElementById("empId").value.trim(),
+      fullName: document.getElementById("fullName").value.trim(),
+      department: document.getElementById("department").value.trim()
+    };
+
+    document.getElementById("stepUserInfo").classList.add("hidden");
+    document.getElementById("stepQuestions").classList.remove("hidden");
+    document.getElementById("displayUserName").textContent = userInfo.fullName;
+
+    renderQuestions();
+    startTimeMs = Date.now();
+
+    if (appConfig.TIME_LIMIT_MINUTES > 0) {
+      startTimer(appConfig.TIME_LIMIT_MINUTES * 60);
+    }
+  });
+
+  // แสดงรายการคำถามพร้อมสุ่มข้อและสุ่มตัวเลือก
+  function renderQuestions() {
+    const container = document.getElementById("questionsContainer");
+    container.innerHTML = "";
+
+    const finalQuestions = appConfig.SHUFFLE_QUESTIONS ? shuffleArray(questionList) : questionList;
+
+    finalQuestions.forEach((q, index) => {
+      const qDiv = document.createElement("div");
+      qDiv.className = "q-card";
+
+      const pointLabel = q.points > 0 ? `${q.points} คะแนน` : "แบบสอบถาม";
+      let optionsHtml = "";
+
+      if (q.type === "text") {
+        optionsHtml = `<textarea name="${q.id}" rows="3" placeholder="พิมพ์คำตอบของคุณที่นี่..."></textarea>`;
+      } else {
+        const opts = appConfig.SHUFFLE_OPTIONS ? shuffleArray(q.options) : q.options;
+        const inputType = q.type === "multiple" ? "checkbox" : "radio";
+        const requiredAttr = q.type === "single" ? "required" : "";
+
+        optionsHtml = opts.map(opt => `
+          <label class="option-item">
+            <input type="${inputType}" name="${q.id}" value="${opt.id}" ${requiredAttr} />
+            <span>${opt.text}</span>
+          </label>
+        `).join("");
+      }
+
+      qDiv.innerHTML = `
+        <div class="q-header">
+          <div class="q-title">${index + 1}. ${q.question}</div>
+          <div class="q-points">${pointLabel}</div>
+        </div>
+        <div>${optionsHtml}</div>
+      `;
+      container.appendChild(qDiv);
+    });
+  }
+
+  // ระบบจับเวลาถอยหลัง
+  function startTimer(totalSeconds) {
+    const timerBar = document.getElementById("timerBar");
+    const timerText = document.getElementById("timerText");
+    timerBar.classList.remove("hidden");
+
+    let remaining = totalSeconds;
+    updateTimerDisplay(remaining, timerText, timerBar);
+
+    timerInterval = setInterval(() => {
+      remaining--;
+      updateTimerDisplay(remaining, timerText, timerBar);
+
+      if (remaining <= 0) {
+        clearInterval(timerInterval);
+        alert("หมดเวลาทำรายการ ระบบจะส่งคำตอบอัตโนมัติ");
+        submitQuizData();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay(sec, textEl, barEl) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    textEl.textContent = `${m}:${s}`;
+    if (sec <= 60) barEl.classList.add("timer-warning");
+  }
+
+  // ส่งคำตอบ
+  document.getElementById("quizForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    submitQuizData();
+  });
+
+  async function submitQuizData() {
+    if (isSubmitting) return;
+    isSubmitting = true;
+    if (timerInterval) clearInterval(timerInterval);
+
+    const submitBtn = document.getElementById("submitBtn");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "กำลังบันทึกข้อมูล...";
+
+    const answers = {};
+    questionList.forEach(q => {
+      if (q.type === "text") {
+        const el = document.querySelector(`textarea[name="${q.id}"]`);
+        answers[q.id] = el ? [el.value.trim()] : [];
+      } else {
+        const checked = Array.from(document.querySelectorAll(`input[name="${q.id}"]:checked`));
+        answers[q.id] = checked.map(el => el.value);
+      }
+    });
+
+    const timeSpentSec = Math.round((Date.now() - startTimeMs) / 1000);
+    const payload = { userInfo, answers, timeSpentSec };
+
+    if (GAS_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE") {
+      alert("นี่คือโหมดทดสอบหน้าเว็บ กรุณาใส่ GAS_WEB_APP_URL เพื่อบันทึกข้อมูลจริง");
+      submitBtn.disabled = false;
+      submitBtn.textContent = "ส่งคำตอบ";
+      isSubmitting = false;
+      return;
+    }
+
+    try {
+      const res = await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+
+      if (result.status === "success") {
+        showResultScreen(result);
+      } else {
+        throw new Error(result.message || "เกิดข้อผิดพลาดในการบันทึก");
+      }
+    } catch (err) {
+      alert("ส่งข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง: " + err.message);
+      submitBtn.disabled = false;
+      submitBtn.textContent = "ส่งคำตอบ";
+      isSubmitting = false;
+    }
+  }
+
+  function showResultScreen(result) {
+    document.getElementById("stepQuestions").classList.add("hidden");
+    document.getElementById("stepResult").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (result.showResult && result.maxScore > 0) {
+      document.getElementById("scoreSummary").classList.remove("hidden");
+      document.getElementById("scoreDisplay").textContent = `${result.score} / ${result.maxScore}`;
+      document.getElementById("percentDisplay").textContent = `คิดเป็น ${result.percent}% (${result.statusText})`;
+
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = result.statusText;
+      badge.className = "status-pill " + (result.passed ? "pass" : "fail");
+    }
+
+    if (result.showResult && result.review && result.review.length > 0) {
+      const reviewContainer = document.getElementById("reviewContainer");
+      reviewContainer.innerHTML = "<h3>รายละเอียดคำตอบและเฉลย</h3>";
+
+      result.review.forEach((item, idx) => {
+        const div = document.createElement("div");
+        const statusClass = item.points > 0 ? (item.isCorrect ? "correct" : "wrong") : "";
+        div.className = `review-item ${statusClass}`;
+
+        let answerDetail = `<div><strong>คำตอบของคุณ:</strong> ${item.userAnswerText}</div>`;
+        if (item.points > 0) {
+          answerDetail += `<div><strong>เฉลยที่ถูกต้อง:</strong> ${item.correctAnswerText}</div>`;
+          if (item.explanation) {
+            answerDetail += `<div style="color:#4b5563; font-size:14px; margin-top:4px;">คำอธิบาย: ${item.explanation}</div>`;
+          }
+        }
+
+        div.innerHTML = `
+          <div style="font-weight:600; margin-bottom:6px;">${idx + 1}. ${item.question}</div>
+          ${answerDetail}
+        `;
+        reviewContainer.appendChild(div);
+      });
+    }
+  }
+
+  initApp();
+</script>
+</body>
+</html>
